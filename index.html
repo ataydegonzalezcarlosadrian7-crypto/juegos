@@ -2,452 +2,445 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>NEON RUSH - Play & Win</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RoboClass Academia - Certificación Profesional</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Press+Start+2P&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Nunito:wght@400;700;900&display=swap');
         
-        :root {
-            --neon-blue: #00f3ff;
-            --neon-pink: #ff00ff;
-            --neon-yellow: #ffff00;
-            --neon-purple: #bc13fe;
-            --neon-green: #00ff00;
+        body { 
+            font-family: 'Nunito', sans-serif; 
+            background-color: #f0f4f8; 
+            user-select: none; 
+        }
+        
+        .code-font { font-family: 'JetBrains Mono', monospace; }
+        
+        .btn-push { transition: all 0.1s; border-bottom: 4px solid; }
+        .btn-push:active { transform: translateY(4px); border-bottom-width: 0px; margin-bottom: 4px; }
+
+        .node-completed { background: #58cc02; border-color: #46a302; color: white; }
+        .node-current { background: #1cb0f6; border-color: #1899d6; color: white; animation: pulse 2s infinite; }
+        .node-locked { background: #e5e5e5; border-color: #afafaf; color: #afafaf; }
+
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(28, 176, 246, 0.7); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(28, 176, 246, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(28, 176, 246, 0); }
         }
 
-        * {
-            -webkit-tap-highlight-color: transparent;
-            user-select: none;
-            box-sizing: border-box;
-        }
-
-        body {
-            background-color: #050510;
-            color: white;
-            font-family: 'Orbitron', sans-serif;
-            overflow: hidden;
-            margin: 0;
-            touch-action: none;
-            position: fixed;
-            width: 100%; height: 100%;
-        }
-
-        .arcade-font { font-family: 'Press Start 2P', cursive; }
-
-        /* Logo */
-        .logo-container {
-            text-align: center;
-            padding: 15px 0;
-            filter: drop-shadow(0 0 10px var(--neon-blue));
-        }
-        .logo-text-top {
-            font-size: 2rem;
-            font-weight: 900;
-            color: #fff;
-            text-shadow: 0 0 10px var(--neon-blue), 0 0 20px var(--neon-blue);
-            letter-spacing: 4px;
-            margin-bottom: -8px;
-        }
-        .logo-text-bottom {
-            font-size: 0.7rem;
-            color: var(--neon-pink);
-            text-shadow: 0 0 5px var(--neon-pink);
-            letter-spacing: 6px;
-            font-weight: 700;
-        }
-
-        .screen-container {
-            display: none;
+        #path-canvas {
             position: absolute;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
-            flex-direction: column;
-            padding: 20px;
-            background: radial-gradient(circle at center, #1a1a3a 0%, #050510 100%);
-            z-index: 10;
+            top: 0;
+            left: 0;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0.4;
         }
 
-        .screen-active { display: flex !important; }
-
-        .agent-card {
-            background: rgba(0, 243, 255, 0.05);
-            border: 2px solid var(--neon-blue);
-            border-radius: 12px;
-            padding: 8px 12px;
-            box-shadow: inset 0 0 15px rgba(0, 243, 255, 0.1);
-        }
-
-        .neon-card {
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid rgba(255, 0, 255, 0.2);
-            border-radius: 15px;
-            backdrop-filter: blur(5px);
-            transition: transform 0.1s;
-            cursor: pointer;
-        }
-        .neon-card:active { transform: scale(0.95); }
-
-        .neon-btn {
-            background: rgba(0, 243, 255, 0.1);
-            border: 2px solid var(--neon-blue);
-            padding: 12px 24px;
-            color: white;
-            text-transform: uppercase;
-            font-weight: bold;
-            border-radius: 50px;
-            box-shadow: 0 0 15px rgba(0, 243, 255, 0.3);
-            cursor: pointer;
-        }
-
-        canvas {
-            background: #000;
-            border: 2px solid var(--neon-blue);
-            touch-action: none;
-        }
-
-        /* Modales */
-        #modal-how-to, #modal-results {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: rgba(0,0,0,0.9);
-            backdrop-filter: blur(10px);
-            z-index: 100;
-            align-items: center;
-            justify-content: center;
-            padding: 30px;
-        }
-
-        #game-area { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+        .option-correct { background-color: #dcfce7 !important; border-color: #22c55e !important; color: #166534 !important; }
+        .option-wrong { background-color: #fee2e2 !important; border-color: #ef4444 !important; color: #991b1b !important; }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
     </style>
 </head>
-<body>
+<body class="overflow-x-hidden">
 
-    <!-- Modal Instrucciones -->
-    <div id="modal-how-to">
-        <div class="neon-card p-8 w-full max-w-sm border-cyan-500 flex flex-col items-center text-center">
-            <div id="how-to-icon" class="text-6xl mb-4">❓</div>
-            <h3 id="how-to-title" class="arcade-font text-cyan-400 text-sm mb-4">INSTRUCCIONES</h3>
-            <p id="how-to-text" class="text-xs leading-relaxed mb-8 text-gray-300"></p>
-            <button class="neon-btn w-full arcade-font !text-[10px]" onclick="closeHowTo()">¡ENTENDIDO!</button>
-        </div>
-    </div>
-
-    <!-- Modal Resultados (Reemplaza al alert colgado) -->
-    <div id="modal-results">
-        <div class="neon-card p-8 w-full max-w-sm border-pink-500 flex flex-col items-center text-center">
-            <div class="text-5xl mb-4">🏆</div>
-            <h3 id="res-title" class="arcade-font text-pink-500 text-sm mb-2">PARTIDA TERMINADA</h3>
-            <p id="res-msg" class="text-[10px] arcade-font text-white/60 mb-6 uppercase">COLISIÓN DETECTADA</p>
-            
-            <div class="bg-black/40 rounded-lg p-4 w-full mb-8 border border-white/10">
-                <p class="text-[8px] arcade-font text-gray-400 mb-2">RECOMPENSA</p>
-                <p id="res-coins" class="text-2xl arcade-font text-yellow-400">+0 💰</p>
-            </div>
-
-            <button class="neon-btn w-full arcade-font !text-[10px]" onclick="exitToDashboard()">CONTINUAR</button>
-        </div>
-    </div>
-
-    <!-- Dashboard Principal -->
-    <div id="screen-dashboard" class="screen-container screen-active">
-        <div class="logo-container">
-            <div class="logo-text-top">NEON</div>
-            <div class="logo-text-bottom">PLAY & WIN</div>
-        </div>
-
-        <div class="flex justify-between items-center w-full mb-6">
-            <div class="agent-card flex items-center gap-3">
-                <div class="w-8 h-8 rounded-full border border-cyan-400 bg-cyan-900/50 flex items-center justify-center text-sm">⚡</div>
-                <div>
-                    <p class="text-[8px] arcade-font text-cyan-400">AGENT_XP</p>
-                    <span class="text-[6px] text-pink-400 arcade-font">LEVEL 1</span>
-                </div>
-            </div>
-            <div class="flex items-center gap-2 bg-black/60 px-4 py-2 rounded-full border border-yellow-500">
-                <span class="text-yellow-400 text-sm">💰</span>
-                <span id="global-coins" class="arcade-font text-[10px] text-yellow-400">0</span>
+    <!-- Navegación -->
+    <nav class="fixed top-0 left-0 w-full bg-white border-b-2 border-slate-200 z-50 h-16 flex items-center justify-between px-6 shadow-sm">
+        <div class="flex items-center gap-4">
+            <span class="text-2xl font-black text-blue-600 tracking-tighter">ROBO<span class="text-slate-800">CLASS</span> <span class="text-xs bg-blue-100 text-blue-600 px-2 py-0.5 rounded ml-1">ACADEMIA</span></span>
+            <div class="hidden lg:block w-48 h-3 bg-slate-100 rounded-full overflow-hidden border">
+                <div id="master-progress" class="bg-emerald-500 h-full transition-all duration-700" style="width: 0%"></div>
             </div>
         </div>
-
-        <h2 class="arcade-font text-[8px] text-white/40 mb-4 px-1 tracking-widest uppercase text-center">Bibliotecas de Juegos</h2>
-        
-        <div class="grid grid-cols-2 gap-4 w-full overflow-y-auto pb-20">
-            <div class="neon-card p-5 flex flex-col items-center gap-3 text-center border-cyan-500/30" onclick="showHelp('runner')">
-                <div class="text-4xl">🏃</div>
-                <p class="arcade-font text-[8px] text-cyan-400">RUNNER</p>
+        <div class="flex items-center gap-4 md:gap-8 font-bold">
+            <div class="flex items-center gap-2 text-orange-500" title="Experiencia (XP)">
+                <i class="fas fa-bolt text-lg"></i> <span id="stat-xp">0</span>
             </div>
-            <div class="neon-card p-5 flex flex-col items-center gap-3 text-center border-pink-500/30" onclick="showHelp('target')">
-                <div class="text-4xl">🎯</div>
-                <p class="arcade-font text-[8px] text-pink-500">TARGET</p>
+            <div class="flex items-center gap-2 text-rose-500" title="Vidas">
+                <i class="fas fa-heart text-lg"></i> <span id="stat-lives">5</span>
             </div>
-            <div class="neon-card p-5 flex flex-col items-center gap-3 text-center border-yellow-500/30" onclick="showHelp('tap')">
-                <div class="text-4xl">⚡</div>
-                <p class="arcade-font text-[8px] text-yellow-400">FRENZY</p>
-            </div>
-            <div class="neon-card p-5 flex flex-col items-center gap-3 text-center border-green-500/30" onclick="showHelp('color')">
-                <div class="text-4xl">🌈</div>
-                <p class="arcade-font text-[8px] text-green-400">COLORS</p>
+            <div id="stat-phase-label" class="bg-blue-600 text-white px-4 py-1 rounded-full text-[10px] md:text-xs uppercase tracking-widest shadow-md">
+                INICIANDO...
             </div>
         </div>
-    </div>
+    </nav>
 
-    <!-- Pantalla de Juego -->
-    <div id="screen-game" class="screen-container !p-0">
-        <div class="absolute top-4 left-0 w-full flex justify-between px-6 z-20 arcade-font text-[9px]">
-            <div id="game-stat-1" class="text-cyan-400"></div>
-            <div id="game-stat-2" class="text-pink-500"></div>
+    <main id="app-container" class="relative pt-24 pb-32 flex flex-col items-center min-h-screen">
+        <canvas id="path-canvas"></canvas>
+        <div id="map-content" class="w-full max-w-xl flex flex-col items-center gap-14 relative px-4"></div>
+    </main>
+
+    <!-- Modal de Lección -->
+    <div id="lesson-overlay" class="fixed inset-0 bg-white z-[100] hidden flex flex-col">
+        <div class="h-16 border-b-2 flex items-center justify-between px-6">
+            <button onclick="closeLesson()" class="text-slate-400 hover:text-slate-800 text-2xl transition-transform hover:scale-110"><i class="fas fa-times"></i></button>
+            <div class="flex-1 mx-4 md:mx-12 h-3 bg-slate-100 rounded-full overflow-hidden">
+                <div id="lesson-progress" class="bg-emerald-500 h-full w-0 transition-all"></div>
+            </div>
+            <div class="font-bold text-rose-500"><i class="fas fa-heart"></i> <span id="lesson-lives">5</span></div>
         </div>
         
-        <div id="game-area" class="relative">
-            <canvas id="gameCanvas"></canvas>
-            
-            <div id="ui-overlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                <div id="tap-content" class="hidden pointer-events-auto flex flex-col items-center">
-                    <div id="tap-multiplier" class="arcade-font text-yellow-400 mb-8 text-xl">X1</div>
-                    <div id="tap-btn-ui" class="w-32 h-32 rounded-full bg-gradient-to-br from-pink-500 to-purple-800 border-4 border-white flex items-center justify-center text-4xl shadow-lg cursor-pointer" onclick="handleTap()">⚡</div>
-                </div>
+        <div class="flex-1 overflow-y-auto p-6 flex flex-col items-center">
+            <div class="max-w-2xl w-full">
+                <div id="lesson-tag" class="text-blue-600 font-black text-xs uppercase tracking-widest mb-2">Módulo de Aprendizaje</div>
+                <h2 id="lesson-title" class="text-2xl md:text-3xl font-black mb-6 text-slate-800 leading-tight"></h2>
                 
-                <div id="color-content" class="hidden pointer-events-auto w-full px-10 text-center">
-                    <p class="arcade-font text-[8px] mb-4 text-white">ELIGE EL COLOR:</p>
-                    <div id="target-color-name" class="arcade-font text-2xl mb-8">AZUL</div>
-                    <div class="grid grid-cols-2 gap-4">
-                        <div onclick="checkColor(0)" class="h-16 rounded-xl border border-white/10 cursor-pointer" style="background: var(--neon-blue);"></div>
-                        <div onclick="checkColor(1)" class="h-16 rounded-xl border border-white/10 cursor-pointer" style="background: var(--neon-pink);"></div>
-                        <div onclick="checkColor(2)" class="h-16 rounded-xl border border-white/10 cursor-pointer" style="background: var(--neon-yellow);"></div>
-                        <div onclick="checkColor(3)" class="h-16 rounded-xl border border-white/10 cursor-pointer" style="background: var(--neon-green);"></div>
+                <div id="question-container">
+                    <div class="bg-slate-50 border-2 border-slate-200 rounded-3xl p-6 mb-8 shadow-sm">
+                        <p id="lesson-q" class="text-lg font-bold text-slate-700 leading-relaxed italic"></p>
+                    </div>
+                    
+                    <div id="quiz-options" class="grid gap-4 w-full mb-6"></div>
+
+                    <!-- Cuadro de Explicación -->
+                    <div id="explanation-box" class="hidden p-5 rounded-2xl border-2 mb-6 transform transition-all scale-95 opacity-0">
+                        <p id="explanation-text" class="text-sm font-semibold"></p>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="w-full p-4 bg-black/90 border-t border-cyan-900 flex justify-center z-20">
-            <button class="neon-btn !p-3 !text-[8px] arcade-font" onclick="exitToDashboard()">CERRAR JUEGO</button>
+        <div class="p-8 border-t-2 bg-slate-50 flex justify-center">
+            <button id="check-btn" onclick="handleInteraction()" class="btn-push w-full max-w-md py-4 bg-emerald-500 text-white rounded-2xl font-black text-xl border-emerald-700 shadow-xl uppercase tracking-wider">
+                Comprobar
+            </button>
         </div>
     </div>
 
-    <script>
-        let coins = 1500;
-        let currentGamePending = null;
-        let gameTimer = null;
-        let gameScore = 0;
-        let timeLeft = 30;
-        let animationId = null;
-        let isGameOver = false;
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        const canvas = document.getElementById('gameCanvas');
-        const ctx = canvas.getContext('2d');
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
+            apiKey: "",
+            authDomain: "roboclass-academia.firebaseapp.com",
+            projectId: "roboclass-academia",
+            storageBucket: "roboclass-academia.firebasestorage.app",
+            messagingSenderId: "123456789",
+            appId: "1:123456789:web:abcdef123456"
+        };
+        
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'roboclass-academia-pro';
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
 
-        const tutorials = {
-            runner: { icon: '🏃', title: 'RUNNER', text: 'Haz clic o toca para saltar los bloques azules.' },
-            target: { icon: '🎯', title: 'TARGET', text: 'Haz clic o toca para lanzar dardos al núcleo.' },
-            tap: { icon: '⚡', title: 'FRENZY', text: 'Toca el botón rápido para ganar puntos.' },
-            color: { icon: '🌈', title: 'COLORS', text: 'Toca el color correcto que dice el texto.' }
+        // Currículo completo basado en el PDF
+        const CURRICULUM = [
+            { id: 1, name: "Fase 1: Electricidad", icon: "bolt", lessons: ["Flujo de electrones", "Ley de Ohm", "Uso del Multímetro", "Circuitos en Serie", "Circuitos en Paralelo", "Resistencias", "Condensadores", "Diodos", "Transistores", "Protoboard", "Caída de Tensión", "AC vs DC", "Seguridad Eléctrica", "Soldadura", "Esquemáticos", "Certificación Nivel 1"] },
+            { id: 2, name: "Fase 2: Arduino", icon: "microchip", lessons: ["Historia Arduino", "Anatomía Placa Uno", "Instalación IDE", "Setup y Loop", "GPIO Digital", "Señales Analógicas", "PWM", "Monitor Serial", "Librerías", "Interrupciones", "Memoria", "Millis()", "Periféricos", "Debugging", "Luces Rítmicas", "Certificación Nivel 2"] },
+            { id: 3, name: "Fase 3: C++ Embebido", icon: "code", lessons: ["Sintaxis C++", "Operadores", "Estructuras IF", "Bucles", "Funciones", "Scope", "Arrays", "Punteros", "Structs", "Objetos", "Optimización", "Certificación Código"] },
+            { id: 4, name: "Fase 4: Sensores Avanzados", icon: "radar", lessons: ["Ultrasonido", "Infrarrojos", "LDR", "Temperatura y Humedad", "Acelerómetros", "Giroscopios", "Magnetómetros", "Barómetros", "Sensores de Gas", "Sensores de Color", "Células de Carga", "Certificación Sensores"] },
+            { id: 5, name: "Fase 5: Actuadores y Motores", icon: "gear", lessons: ["Motores DC", "Puente H", "Servomotores", "Motores Paso a Paso", "Drivers de Potencia", "Solenoides", "Relés", "Bombas de Agua", "Certificación Actuadores"] },
+            { id: 6, name: "Fase 6: Comunicación", icon: "wifi", lessons: ["Protocolo UART", "Protocolo I2C", "Protocolo SPI", "Bluetooth", "Módulos WiFi", "Radiofrecuencia", "LoRa", "NFC", "Certificación Comunicación"] },
+            { id: 7, name: "Fase 7: Energía y Potencia", icon: "battery-full", lessons: ["Baterías LiPo", "Cargadores y BMS", "Reguladores Buck-Boost", "Paneles Solares", "Gestión de Energía", "Certificación Energía"] },
+            { id: 8, name: "Fase 8: Diseño PCB", icon: "layer-group", lessons: ["Software EDA", "Esquemáticos Pro", "Footprints", "Ruteado", "Plano de Masa", "Fabricación", "Certificación PCB"] },
+            { id: 9, name: "Fase 9: Diseño 3D", icon: "cube", lessons: ["CAD Básico", "Modelado de Piezas", "Ensambles", "Tolerancias", "Formatos STL/STEP", "Certificación 3D"] },
+            { id: 10, name: "Fase 10: Impresión 3D", icon: "print", lessons: ["Slicing", "Filamentos", "Nivelación", "Mantenimiento", "Post-procesado", "Certificación Impresión"] },
+            { id: 11, name: "Fase 11: Linux y Raspberry Pi", icon: "raspberry-pi", lessons: ["Terminal Linux", "GPIO en Pi", "Python Básico", "Servidores", "SSH", "Certificación Pi"] },
+            { id: 12, name: "Fase 12: Visión Artificial", icon: "eye", lessons: ["OpenCV", "Filtros de Imagen", "Detección de Color", "Reconocimiento Facial", "Certificación Visión"] },
+            { id: 13, name: "Fase 13: IoT y Cloud", icon: "cloud", lessons: ["MQTT", "Dashboard", "API Rest", "Node-RED", "Bases de Datos", "Certificación IoT"] },
+            { id: 14, name: "Fase 14: Cinemática", icon: "draw-polygon", lessons: ["Grados de Libertad", "Cinemática Directa", "Inversa", "Jacobianos", "Certificación Mecánica"] },
+            { id: 15, name: "Fase 15: Inteligencia Artificial", icon: "brain", lessons: ["Lógica Difusa", "Redes Neuronales", "Machine Learning", "Toma de Decisiones", "Certificación IA"] },
+            { id: 16, name: "Fase 16: Sistemas de Control", icon: "sliders", lessons: ["Control PID", "Feedback", "Estabilidad", "Sistemas LTI", "Certificación Control"] },
+            { id: 17, name: "Fase 17: Robótica Móvil", icon: "car", lessons: ["Odometría", "SLAM", "Lidar", "Navegación Autónoma", "Certificación Móvil"] },
+            { id: 18, name: "Fase 18: Ética y Normatividad", icon: "scale-balanced", lessons: ["Leyes de la Robótica", "Seguridad Industrial", "Propiedad Intelectual", "Patentes", "Certificación Ética"] },
+            { id: 19, name: "Fase 19: Proyecto de Grado", icon: "rocket", lessons: ["Definición", "MVP", "Pruebas", "Integración", "Documentación", "Pitch Final"] },
+            { id: 20, name: "Fase 20: Carrera Profesional", icon: "user-tie", lessons: ["Portafolio", "GitHub", "LinkedIn", "Entrevistas", "Emprendimiento", "Examen Integral"] }
+        ];
+
+        const TECH_DB = {
+            "Flujo de electrones": { 
+                q: "¿Qué partícula subatómica es la principal responsable de la corriente eléctrica en un conductor metálico?", 
+                o: ["Protones", "Neutrones", "Electrones", "Positrones"], 
+                a: 2,
+                e: "Los electrones de la capa de valencia se desplazan a través del conductor creando el flujo eléctrico."
+            },
+            "Ley de Ohm": { 
+                q: "Según la Ley de Ohm, si duplicamos el voltaje manteniendo la resistencia constante, ¿qué sucede con la corriente?", 
+                o: ["Se reduce a la mitad", "Se mantiene igual", "Se duplica", "Se cuadruplica"], 
+                a: 2,
+                e: "La corriente es directamente proporcional al voltaje (I = V/R)."
+            },
+            "Uso del Multímetro": { 
+                q: "¿Qué precaución fundamental se debe tener al medir CONTINUIDAD con un multímetro?", 
+                o: ["Usar guantes de seda", "Asegurarse que el circuito esté sin energía", "Poner el multímetro en serie", "Medir solo cables rojos"], 
+                a: 1,
+                e: "Medir continuidad en un circuito con energía puede dañar el multímetro o dar una lectura errónea."
+            },
+            "Circuitos en Serie": { 
+                q: "En un circuito en serie con dos resistencias de 100Ω cada una, ¿cuál es la resistencia total equivalente?", 
+                o: ["50Ω", "100Ω", "200Ω", "0Ω"], 
+                a: 2,
+                e: "En serie, las resistencias se suman directamente: Rt = R1 + R2."
+            },
+            "Resistencias": { 
+                q: "¿Qué indica la cuarta banda (usualmente dorada o plateada) en una resistencia de 4 bandas?", 
+                o: ["El coeficiente de temperatura", "El voltaje máximo", "La tolerancia", "La potencia en Watts"], 
+                a: 2,
+                e: "La tolerancia indica el margen de error del valor nominal (Dorado = 5%)."
+            },
+            "Diodos": { 
+                q: "¿Cuál es la función principal de un diodo rectificador?", 
+                o: ["Amplificar la señal", "Permitir el paso de corriente en un solo sentido", "Almacenar carga", "Cambiar el voltaje"], 
+                a: 1,
+                e: "El diodo actúa como una válvula que solo permite flujo en dirección ánodo a cátodo."
+            },
+            "Anatomía Placa Arduino Uno": {
+                q: "¿Cuál es el microcontrolador principal que utiliza la placa Arduino Uno R3?",
+                o: ["ATmega328P", "ESP32", "STM32", "ATmega2560"],
+                a: 0,
+                e: "El ATmega328P es el cerebro estándar del Arduino Uno, con 32KB de memoria Flash."
+            }
         };
 
-        function showHelp(type) {
-            currentGamePending = type;
-            const info = tutorials[type];
-            document.getElementById('how-to-icon').innerText = info.icon;
-            document.getElementById('how-to-title').innerText = info.title;
-            document.getElementById('how-to-text').innerText = info.text;
-            document.getElementById('modal-how-to').style.display = 'flex';
-        }
+        let state = { xp: 0, lives: 5, completed: [], user: null };
+        let activeLesson = null;
+        let isAnswerChecked = false;
 
-        function closeHowTo() {
-            document.getElementById('modal-how-to').style.display = 'none';
-            if(currentGamePending) initGame(currentGamePending);
-        }
-
-        function navigate(id) {
-            document.querySelectorAll('.screen-container').forEach(s => s.classList.remove('screen-active'));
-            document.getElementById(id).classList.add('screen-active');
-        }
-
-        function initGame(type) {
-            gameScore = 0;
-            timeLeft = 30;
-            isGameOver = false;
-            navigate('screen-game');
-            resizeCanvas();
-            
-            document.getElementById('tap-content').classList.add('hidden');
-            document.getElementById('color-content').classList.add('hidden');
-            document.getElementById('modal-results').style.display = 'none';
-            canvas.style.display = 'block';
-            
-            if(animationId) cancelAnimationFrame(animationId);
-            if(gameTimer) clearInterval(gameTimer);
-
-            if(type === 'runner') startRunner();
-            else if(type === 'target') startTargetHit();
-            else if(type === 'tap') {
-                canvas.style.display = 'none';
-                document.getElementById('tap-content').classList.remove('hidden');
-                startGenericTimer();
-            }
-            else if(type === 'color') {
-                canvas.style.display = 'none';
-                document.getElementById('color-content').classList.remove('hidden');
-                nextColorLevel();
-                startGenericTimer();
-            }
-        }
-
-        function resizeCanvas() {
-            canvas.width = Math.min(window.innerWidth - 40, 400);
-            canvas.height = Math.min(window.innerHeight - 200, 500);
-        }
-
-        function startGenericTimer() {
-            updateGameStats();
-            gameTimer = setInterval(() => {
-                if(isGameOver) return;
-                timeLeft--;
-                updateGameStats();
-                if(timeLeft <= 0) endGame("TIEMPO AGOTADO");
-            }, 1000);
-        }
-
-        function updateGameStats() {
-            document.getElementById('game-stat-1').innerText = `TIEMPO: ${timeLeft}S`;
-            document.getElementById('game-stat-2').innerText = `PTS: ${gameScore}`;
-        }
-
-        function handleAction(callback) {
-            const act = (e) => { 
-                if(isGameOver) return;
-                e.preventDefault(); 
-                callback(); 
-            };
-            canvas.onmousedown = act;
-            canvas.ontouchstart = act;
-        }
-
-        function startRunner() {
-            let p = { y: canvas.height - 60, vy: 0, jumping: false };
-            let obs = [];
-            let spd = 4.5;
-            let f = 0;
-
-            handleAction(() => {
-                if(!p.jumping) { p.vy = -12; p.jumping = true; }
-            });
-
-            function loop() {
-                if(isGameOver) return;
-                ctx.fillStyle = '#050510';
-                ctx.fillRect(0,0,canvas.width, canvas.height);
-                ctx.strokeStyle = '#00f3ff';
-                ctx.lineWidth = 2;
-                ctx.strokeRect(0, canvas.height - 30, canvas.width, 2);
-
-                p.vy += 0.65; p.y += p.vy;
-                if(p.y > canvas.height - 60) { p.y = canvas.height - 60; p.vy = 0; p.jumping = false; }
-                
-                ctx.fillStyle = '#ff00ff';
-                ctx.fillRect(50, p.y, 30, 30);
-
-                if(f % 90 === 0) obs.push({x: canvas.width, w: 25, h: 30 + Math.random()*25});
-                obs.forEach(o => {
-                    o.x -= spd;
-                    ctx.fillStyle = '#00f3ff';
-                    ctx.fillRect(o.x, canvas.height - 30 - o.h, o.w, o.h);
-                    if(o.x < 80 && o.x + o.w > 50 && p.y + 30 > canvas.height - 30 - o.h) endGame("COLISIÓN DETECTADA");
-                });
-                obs = obs.filter(o => o.x > -50);
-                f++; gameScore++; spd += 0.001;
-                updateGameStats();
-                animationId = requestAnimationFrame(loop);
-            }
-            loop();
-        }
-
-        function startTargetHit() {
-            let a = 0; let pins = []; let count = 8; let rot = 0.035;
-            handleAction(() => {
-                let na = -Math.PI / 2 - a;
-                let hit = pins.some(p => Math.abs(p - na) % (Math.PI*2) < 0.22);
-                if(hit) endGame("FALLO DE PUNTERÍA");
-                else {
-                    pins.push(na); gameScore += 500; count--;
-                    if(count <= 0) { count = 8; rot += 0.01; pins = []; gameScore += 1000; }
+        async function initApp() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
                 }
-            });
-            function loop() {
-                if(isGameOver) return;
-                ctx.fillStyle = '#050510'; ctx.fillRect(0,0,canvas.width, canvas.height);
-                const cx = canvas.width/2; const cy = canvas.height/2.8;
-                a += rot;
-                ctx.save(); ctx.translate(cx, cy); ctx.rotate(a);
-                ctx.fillStyle = '#00f3ff'; ctx.beginPath(); ctx.arc(0,0,45,0,Math.PI*2); ctx.fill();
-                pins.forEach(p => {
-                    ctx.save(); ctx.rotate(p); ctx.strokeStyle = '#ff00ff'; ctx.lineWidth = 3;
-                    ctx.beginPath(); ctx.moveTo(45,0); ctx.lineTo(110,0); ctx.stroke(); ctx.restore();
+                onAuthStateChanged(auth, (u) => {
+                    if (u) { state.user = u; setupSync(); }
                 });
-                ctx.restore();
-                ctx.strokeStyle = '#ff00ff'; ctx.lineWidth = 4;
-                ctx.beginPath(); ctx.moveTo(cx, canvas.height-60); ctx.lineTo(cx, canvas.height-120); ctx.stroke();
-                document.getElementById('game-stat-1').innerText = `DARDOS: ${count}`;
-                updateGameStats(); animationId = requestAnimationFrame(loop);
+            } catch (err) { console.error(err); await signInAnonymously(auth); }
+        }
+
+        function setupSync() {
+            if (!state.user) return;
+            const userRef = doc(db, 'artifacts', appId, 'users', state.user.uid, 'progress', 'data');
+            onSnapshot(userRef, (snap) => {
+                if (snap.exists()) {
+                    const data = snap.data();
+                    state.xp = data.xp || 0;
+                    state.lives = data.lives || 5;
+                    state.completed = data.completed || [];
+                } else { saveProgress(); }
+                renderMap();
+                updateUI();
+            }, (err) => console.error(err));
+        }
+
+        async function saveProgress() {
+            if (!state.user) return;
+            const userRef = doc(db, 'artifacts', appId, 'users', state.user.uid, 'progress', 'data');
+            try { await setDoc(userRef, { xp: state.xp, lives: state.lives, completed: state.completed, userId: state.user.uid }, { merge: true }); } 
+            catch (err) { console.error(err); }
+        }
+
+        function renderMap() {
+            const map = document.getElementById('map-content');
+            if (!map) return;
+            map.innerHTML = "";
+            let globalCounter = 0;
+
+            CURRICULUM.forEach((phase, pIdx) => {
+                const phaseEl = document.createElement('div');
+                phaseEl.className = "w-full text-center mt-16 mb-6";
+                phaseEl.innerHTML = `
+                    <div class="inline-block bg-white px-8 py-3 rounded-3xl border-2 border-slate-200 shadow-sm mb-4">
+                        <div class="flex items-center justify-center gap-3">
+                            <i class="fas fa-${phase.icon} text-blue-500 text-xl"></i>
+                            <span class="font-black text-slate-700 text-sm uppercase tracking-widest">${phase.name}</span>
+                        </div>
+                    </div>
+                `;
+                map.appendChild(phaseEl);
+
+                phase.lessons.forEach((title, lIdx) => {
+                    const id = `P${pIdx}-L${lIdx}`;
+                    const isDone = state.completed.includes(id);
+                    const isCurrent = state.completed.length === globalCounter;
+                    const isLocked = state.completed.length < globalCounter;
+
+                    const btn = document.createElement('button');
+                    btn.className = `w-16 h-16 md:w-20 md:h-20 rounded-full border-b-4 flex items-center justify-center text-xl md:text-2xl shadow-xl transition-all relative z-10 ${isDone ? 'node-completed' : (isCurrent ? 'node-current' : 'node-locked')}`;
+                    btn.innerHTML = isDone ? '<i class="fas fa-check"></i>' : (isLocked ? '<i class="fas fa-lock text-sm opacity-50"></i>' : (lIdx + 1));
+                    
+                    // Efecto de zigzag
+                    const offset = Math.sin(globalCounter * 0.8) * 60;
+                    btn.style.transform = `translateX(${offset}px)`;
+                    
+                    if (!isLocked) {
+                        btn.onclick = () => openLesson(id, title, phase.name);
+                    } else {
+                        btn.title = "Completa las lecciones anteriores";
+                    }
+                    
+                    map.appendChild(btn);
+                    globalCounter++;
+                });
+            });
+            setTimeout(drawCanvasPath, 400);
+        }
+
+        function drawCanvasPath() {
+            const canvas = document.getElementById('path-canvas');
+            const map = document.getElementById('map-content');
+            if (!canvas || !map) return;
+            canvas.width = window.innerWidth;
+            canvas.height = map.offsetHeight + 400;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const nodes = document.querySelectorAll('#map-content button');
+            if (nodes.length < 2) return;
+            
+            ctx.beginPath(); 
+            ctx.strokeStyle = "#cbd5e1"; 
+            ctx.lineWidth = 14; 
+            ctx.lineCap = "round"; 
+            ctx.lineJoin = "round";
+            
+            nodes.forEach((node, i) => {
+                const rect = node.getBoundingClientRect();
+                const x = rect.left + rect.width / 2;
+                const y = rect.top + rect.height / 2 + window.scrollY;
+                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+        }
+
+        window.openLesson = (id, title, phaseName) => {
+            if (state.lives <= 0) {
+                alert("Te has quedado sin vidas. Espera a que se recarguen.");
+                return;
             }
-            loop();
-        }
-
-        let taps = 0;
-        function handleTap() {
-            if(isGameOver) return;
-            taps++; let m = Math.floor(taps/12) + 1;
-            gameScore += (10 * m);
-            document.getElementById('tap-multiplier').innerText = `X${m}`;
-            updateGameStats();
-            const btn = document.getElementById('tap-btn-ui');
-            btn.style.transform = 'scale(0.9)';
-            setTimeout(() => btn.style.transform = 'scale(1)', 50);
-        }
-
-        let colorIdx = 0;
-        const cNames = ["AZUL", "ROSA", "AMARILLO", "VERDE"];
-        const cVals = ["#00f3ff", "#ff00ff", "#ffff00", "#00ff00"];
-        function nextColorLevel() {
-            colorIdx = Math.floor(Math.random()*4);
-            const el = document.getElementById('target-color-name');
-            el.innerText = cNames[colorIdx]; el.style.color = cVals[colorIdx];
-        }
-        function checkColor(i) {
-            if(isGameOver) return;
-            if(i === colorIdx) { gameScore += 300; nextColorLevel(); }
-            else { gameScore = Math.max(0, gameScore - 150); }
-            updateGameStats();
-        }
-
-        function endGame(msg) {
-            isGameOver = true;
-            cancelAnimationFrame(animationId);
-            clearInterval(gameTimer);
+            activeLesson = { id, title, selected: null };
+            isAnswerChecked = false;
             
-            const earned = Math.floor(gameScore / 25);
-            coins += earned;
+            let qData = TECH_DB[title] || { 
+                q: `Con respecto a ${title}, ¿cuál es el principio técnico fundamental que permite su integración en un robot moderno?`, 
+                o: ["Control por modulación", "Estabilidad estructural", "Procesamiento de señales", "Optimización de potencia"], 
+                a: 2,
+                e: "Este concepto permite que el robot interactúe con el entorno procesando información técnica precisa."
+            };
             
-            // Mostrar modal de resultados en lugar de alert
-            document.getElementById('res-msg').innerText = msg;
-            document.getElementById('res-coins').innerText = `+${earned.toLocaleString()} 💰`;
-            document.getElementById('modal-results').style.display = 'flex';
+            activeLesson.data = qData;
+            document.getElementById('lesson-overlay').classList.remove('hidden');
+            document.getElementById('lesson-title').innerText = title;
+            document.getElementById('lesson-tag').innerText = phaseName;
+            document.getElementById('lesson-q').innerText = qData.q;
+            document.getElementById('lesson-progress').style.width = "0%";
             
-            document.getElementById('global-coins').innerText = coins.toLocaleString();
+            const expBox = document.getElementById('explanation-box');
+            expBox.classList.add('hidden');
+            expBox.style.opacity = "0";
+            expBox.style.transform = "scale(0.95)";
+            
+            const btn = document.getElementById('check-btn');
+            btn.innerText = "Comprobar";
+            btn.className = "btn-push w-full max-w-md py-4 bg-emerald-500 text-white rounded-2xl font-black text-xl border-emerald-700 shadow-xl uppercase tracking-wider";
+
+            const optBox = document.getElementById('quiz-options');
+            optBox.innerHTML = "";
+            qData.o.forEach((txt, i) => {
+                const b = document.createElement('button');
+                b.className = "w-full p-5 border-2 border-slate-200 rounded-3xl text-left font-bold hover:border-blue-400 hover:bg-blue-50 transition-all code-font text-sm";
+                b.innerText = txt;
+                b.onclick = () => {
+                    if (isAnswerChecked) return;
+                    document.querySelectorAll('#quiz-options button').forEach(x => x.classList.remove('border-blue-600', 'bg-blue-100'));
+                    b.classList.add('border-blue-600', 'bg-blue-100');
+                    activeLesson.selected = i;
+                };
+                optBox.appendChild(b);
+            });
+        };
+
+        window.handleInteraction = () => {
+            if (isAnswerChecked) {
+                closeLesson();
+                return;
+            }
+            verifyAnswer();
+        };
+
+        window.verifyAnswer = async () => {
+            if (activeLesson.selected === null) return;
+            isAnswerChecked = true;
+            const isCorrect = activeLesson.selected === activeLesson.data.a;
+            const expBox = document.getElementById('explanation-box');
+            const expText = document.getElementById('explanation-text');
+            const btn = document.getElementById('check-btn');
+
+            const options = document.querySelectorAll('#quiz-options button');
+            options.forEach((opt, idx) => {
+                if (idx === activeLesson.data.a) opt.classList.add('option-correct');
+                else if (idx === activeLesson.selected && !isCorrect) opt.classList.add('option-wrong');
+            });
+
+            expBox.classList.remove('hidden');
+            setTimeout(() => {
+                expBox.style.opacity = "1";
+                expBox.style.transform = "scale(1)";
+            }, 10);
+
+            if (isCorrect) {
+                confetti({ particleCount: 120, spread: 80, origin: { y: 0.7 }, colors: ['#1cb0f6', '#58cc02', '#ff4b4b'] });
+                expBox.className = "p-5 rounded-2xl border-2 mb-6 bg-emerald-50 border-emerald-200 text-emerald-800 shadow-inner";
+                expText.innerText = "¡Excelente! " + activeLesson.data.e;
+                btn.innerText = "Continuar";
+                
+                if (!state.completed.includes(activeLesson.id)) {
+                    state.completed.push(activeLesson.id);
+                    state.xp += 25;
+                }
+                document.getElementById('lesson-progress').style.width = "100%";
+            } else {
+                state.lives--;
+                expBox.className = "p-5 rounded-2xl border-2 mb-6 bg-rose-50 border-rose-200 text-rose-800 shadow-inner";
+                expText.innerText = "Incorrecto. " + activeLesson.data.e;
+                btn.innerText = "Entendido";
+                btn.className = "btn-push w-full max-w-md py-4 bg-slate-500 text-white rounded-2xl font-black text-xl border-slate-700 shadow-xl uppercase";
+            }
+            
+            updateUI();
+            await saveProgress();
+        };
+
+        window.closeLesson = () => {
+            document.getElementById('lesson-overlay').classList.add('hidden');
+            activeLesson = null;
+        };
+
+        function updateUI() {
+            document.getElementById('stat-xp').innerText = state.xp;
+            document.getElementById('stat-lives').innerText = state.lives;
+            document.getElementById('lesson-lives').innerText = state.lives;
+            
+            let totalPossible = 0; 
+            CURRICULUM.forEach(p => totalPossible += p.lessons.length);
+            const progress = (state.completed.length / totalPossible) * 100;
+            document.getElementById('master-progress').style.width = `${progress}%`;
+            
+            let currentPhaseName = "Fase 1: Electricidad"; 
+            let sum = 0;
+            for(const p of CURRICULUM) { 
+                sum += p.lessons.length; 
+                if(state.completed.length < sum) { 
+                    currentPhaseName = p.name; 
+                    break; 
+                } 
+            }
+            document.getElementById('stat-phase-label').innerText = currentPhaseName;
         }
 
-        function exitToDashboard() {
-            isGameOver = true;
-            if(animationId) cancelAnimationFrame(animationId);
-            clearInterval(gameTimer);
-            taps = 0;
-            document.getElementById('modal-results').style.display = 'none';
-            navigate('screen-dashboard');
-        }
-
-        document.getElementById('global-coins').innerText = coins.toLocaleString();
+        initApp();
+        window.addEventListener('resize', drawCanvasPath);
     </script>
 </body>
 </html>
